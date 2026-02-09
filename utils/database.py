@@ -12,8 +12,8 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from werkzeug.security import generate_password_hash
-from config import ADMIN_USERNAME, ADMIN_PASSWORD
+from werkzeug.security import generate_password_hash, check_password_hash
+from config import ADMIN_USERNAME, ADMIN_PASSWORD, PEPPER
 
 logger = logging.getLogger('intercept.database')
 
@@ -23,6 +23,50 @@ DB_PATH = DB_DIR / 'intercept.db'
 
 # Thread-local storage for connections
 _local = threading.local()
+
+def verify_user(username: str, password: str) -> dict | None:
+    """
+    Verifies user credentials. If a legacy hash is found, it migrates 
+    the user to the new PEPPER-based hashing automatically.
+    Returns user data (role) if successful, None otherwise.
+    """
+    with get_db() as conn:
+        cursor = conn.execute(
+            'SELECT id, password_hash, role FROM users WHERE username = ?',
+            (username,)
+        )
+        user = cursor.fetchone()
+
+    if not user:
+        return None
+
+    user_id = user['id']
+    current_hash = user['password_hash']
+    user_role = user['role']
+
+    # 1. New verification (Password + Pepper)
+    if check_password_hash(current_hash, f"{password}{PEPPER}"):
+        return {"role": user_role}
+
+    # 2. Legacy fallback (Password only)
+    if check_password_hash(current_hash, password):
+        logger.info(f"Legacy hash detected for user '{username}'. Migrating...")
+        
+        # Upgrade the hash to include the Pepper
+        new_hash = generate_password_hash(f"{password}{PEPPER}")
+        
+        try:
+            with get_db() as conn:
+                conn.execute(
+                    'UPDATE users SET password_hash = ? WHERE id = ?',
+                    (new_hash, user_id)
+                )
+            return {"role": user_role}
+        except Exception as e:
+            logger.error(f"Migration failed for {username}, but granting access: {e}")
+            return {"role": user_role}
+
+    return None
 
 
 def get_db_path() -> Path:
@@ -207,12 +251,7 @@ def init_db() -> None:
 
         cursor = conn.execute('SELECT COUNT(*) FROM users')
         if cursor.fetchone()[0] == 0:
-            from config import ADMIN_USERNAME, ADMIN_PASSWORD
-            
-            logger.info(f"Creating default admin user: {ADMIN_USERNAME}")
-            
-            # Password hashing
-            hashed_pw = generate_password_hash(ADMIN_PASSWORD)
+            hashed_pw = generate_password_hash(f"{ADMIN_PASSWORD}{PEPPER}")
             
             conn.execute('''
                 INSERT INTO users (username, password_hash, role)
