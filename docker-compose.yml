@@ -16,6 +16,8 @@ services:
     image: ${INTERCEPT_IMAGE:-intercept:latest}
     build: .
     container_name: intercept
+    profiles:
+      - basic
     ports:
       - "5050:5050"
     # Privileged mode required for USB SDR device access
@@ -29,6 +31,7 @@ services:
       # Optional: mount logs directory
       # - ./logs:/app/logs
     environment:
+      - TZ=${TZ:-UTC}
       - INTERCEPT_HOST=0.0.0.0
       - INTERCEPT_PORT=5050
       - INTERCEPT_LOG_LEVEL=INFO
@@ -78,6 +81,7 @@ services:
     volumes:
       - ./data:/app/data
     environment:
+      - TZ=${TZ:-UTC}
       - INTERCEPT_HOST=0.0.0.0
       - INTERCEPT_PORT=5050
       - INTERCEPT_LOG_LEVEL=INFO
@@ -108,6 +112,7 @@ services:
     profiles:
       - history
     environment:
+      - TZ=${TZ:-UTC}
       - POSTGRES_DB=intercept_adsb
       - POSTGRES_USER=intercept
       - POSTGRES_PASSWORD=intercept
