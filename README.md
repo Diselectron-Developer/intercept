@@ -59,6 +59,10 @@ Support the developer of this open-source project
 
 ```
 
+> Note for Linux users: The LAN SPY network discovery requires `nmap` to be
+> installed. On Debian/Ubuntu install with `sudo apt install nmap` before
+> running `./setup.sh` or the LAN SPY scan will not work correctly.
+
 **1. Clone and run:**
 ```bash
 git clone https://github.com/smittix/intercept.git
@@ -67,7 +71,7 @@ cd intercept
 sudo -E venv/bin/python intercept.py
 ```
 
-### Docker
+### Docker (Alternative)
 
 ```bash
 git clone https://github.com/smittix/intercept.git

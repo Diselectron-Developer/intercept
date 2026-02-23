@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/global-nav.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modes/lan_spy_dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/signal-cards.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/signal-timeline.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/activity-timeline.css') }}">
@@ -292,6 +293,16 @@
                             <button class="mode-card mode-card-sm" onclick="selectMode('websdr')">
                                 <span class="mode-icon icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
                                 <span class="mode-name">WebSDR</span>
+                            </button>
+                            <button class="mode-card mode-card-sm" onclick="selectMode('lan_spy')">
+                                <span class="mode-icon icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                        <polyline points="12 5 19 12 12 19" />
+                                        <circle cx="5" cy="12" r="1" />
+                                        <circle cx="19" cy="12" r="1" />
+                                    </svg></span>
+                                <span class="mode-name">LAN SPY</span>
                             </button>
                         </div>
                     </div>
@@ -604,6 +615,7 @@
 
                 {% include 'partials/modes/tscm.html' %}
 
+                {% include 'partials/modes/lan_spy.html' %}
                 {% include 'partials/modes/analytics.html' %}
 
                 {% include 'partials/modes/ais.html' %}
@@ -1667,6 +1679,25 @@
                         style="width: 100%; height: 100%; min-height: 700px; border: none; border-radius: 8px;"
                         allowfullscreen>
                     </iframe>
+                </div>
+
+                <!-- LAN Spy Dashboard -->
+                <div id="lanSpyDevices" class="lan-spy-dashboard" style="display: none; padding: 16px;">
+                    <div class="lan-spy-main">
+                        <div class="lan-spy-detail-card" id="lanSpyDetailCard">
+                            <div class="lan-spy-placeholder">
+                                <p>Select a device to view details</p>
+                                <p class="text-muted">MAC • Manufacturer • Risk Score</p>
+                            </div>
+                        </div>
+
+                        <!-- Additional Controls -->
+                        <div class="lan-spy-action-buttons">
+                            <button class="btn btn-danger" onclick="killAllLanSpyProcesses()" id="lanSpyKillBtn">
+                                Kill Scan Processes
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- TSCM Dashboard -->
@@ -3353,6 +3384,7 @@
             bt_locate: { label: 'BT Locate', indicator: 'BT LOCATE', outputTitle: 'BT Locate — SAR Tracker', group: 'wireless' },
             meshtastic: { label: 'Meshtastic', indicator: 'MESHTASTIC', outputTitle: 'Meshtastic Mesh Monitor', group: 'wireless' },
             tscm: { label: 'TSCM', indicator: 'TSCM', outputTitle: 'TSCM Counter-Surveillance', group: 'intel' },
+            lan_spy: { label: 'Lan Spy', indicator: 'LAN SPY', outputTitle: 'Lan Spy', group: 'intel' },
             analytics: { label: 'Analytics', indicator: 'ANALYTICS', outputTitle: 'Cross-Mode Analytics', group: 'intel' },
             spystations: { label: 'Spy Stations', indicator: 'SPY STATIONS', outputTitle: 'Spy Stations', group: 'intel' },
             websdr: { label: 'WebSDR', indicator: 'WEBSDR', outputTitle: 'HF/Shortwave WebSDR', group: 'intel' },
@@ -3940,6 +3972,8 @@
             document.getElementById('listeningPostMode')?.classList.toggle('active', mode === 'listening');
             document.getElementById('aprsMode')?.classList.toggle('active', mode === 'aprs');
             document.getElementById('tscmMode')?.classList.toggle('active', mode === 'tscm');
+            document.getElementById('lanSpyMode')?.classList.toggle('active', mode === 'lan_spy');
+            document.getElementById('lanSpyDevices')?.classList.toggle('active', mode === 'lan_spy');
             document.getElementById('aisMode')?.classList.toggle('active', mode === 'ais');
             document.getElementById('spystationsMode')?.classList.toggle('active', mode === 'spystations');
             document.getElementById('meshtasticMode')?.classList.toggle('active', mode === 'meshtastic');
@@ -3977,6 +4011,8 @@
             const listeningPostVisuals = document.getElementById('listeningPostVisuals');
             const aprsVisuals = document.getElementById('aprsVisuals');
             const tscmVisuals = document.getElementById('tscmVisuals');
+            const lanSpyContent = document.getElementById('lanSpyMode');
+            const lanSpyDevices = document.getElementById('lanSpyDevices');
             const spyStationsVisuals = document.getElementById('spyStationsVisuals');
             const meshtasticVisuals = document.getElementById('meshtasticVisuals');
             const sstvVisuals = document.getElementById('sstvVisuals');
@@ -3993,6 +4029,8 @@
             if (listeningPostVisuals) listeningPostVisuals.style.display = mode === 'listening' ? 'grid' : 'none';
             if (aprsVisuals) aprsVisuals.style.display = mode === 'aprs' ? 'flex' : 'none';
             if (tscmVisuals) tscmVisuals.style.display = mode === 'tscm' ? 'flex' : 'none';
+            if (lanSpyContent) lanSpyContent.style.display = mode === 'lan_spy' ? 'block' : 'none';
+            if (lanSpyDevices) lanSpyDevices.style.display = mode === 'lan_spy' ? 'block' : 'none';
             if (spyStationsVisuals) spyStationsVisuals.style.display = mode === 'spystations' ? 'flex' : 'none';
             if (meshtasticVisuals) meshtasticVisuals.style.display = mode === 'meshtastic' ? 'flex' : 'none';
             if (sstvVisuals) sstvVisuals.style.display = mode === 'sstv' ? 'flex' : 'none';
@@ -10551,21 +10589,6 @@
             if (localAnimations === 'off') {
                 document.documentElement.setAttribute('data-animations', 'off');
             }
-
-            // Then fetch from server to sync (in case changed on another device)
-            fetch('/settings/theme')
-                .then(r => r.json())
-                .then(data => {
-                    if (data.status === 'success' && data.value) {
-                        const serverTheme = data.value;
-                        if (serverTheme !== localTheme) {
-                            // Server has different theme, apply it
-                            document.documentElement.setAttribute('data-theme', serverTheme);
-                            localStorage.setItem('intercept-theme', serverTheme);
-                        }
-                    }
-                })
-                .catch(() => { }); // Ignore errors, localStorage is fallback
         })();
 
         // Help modal functions
@@ -14910,7 +14933,7 @@
         });
     </script>
 
-    <!-- Scanner/Audio code moved to static/js/modes/listening-post.js -->
+    <script src="{{ url_for('static', filename='js/lan_spy.js') }}"></script>
 
     {% include 'partials/help-modal.html' %}
 
